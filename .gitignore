@@ -1,0 +1,19 @@
+# Local scratch / raw game files (never commit copyrighted game binaries)
+work/
+scratch/
+videos/
+dist/
+build/
+*.spec
+*.lng
+*.erp
+*.exe
+*.dat
+*.daf
+*.bak
+*.jsonl
+*.mp4
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

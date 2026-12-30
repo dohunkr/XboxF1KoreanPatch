@@ -25,7 +25,8 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 from extract_lng import extract_lng  # noqa: E402
-from font_builder import build_font_erp, pick_korean_font  # noqa: E402
+from font_builder import build_efigs_erp, build_font_erp, pick_korean_font  # noqa: E402
+from game_dat_patcher import patch_game_dat  # noqa: E402
 from lng_tool import LngFile, verify_all_lookups  # noqa: E402
 
 import json  # noqa: E402
@@ -275,80 +276,67 @@ class PatchApp:
 
     def do_status(self) -> None:
         game_dir = self.get_valid_dir()
-        lng_target = game_dir / "localisation" / "2025_release" / "language_jap.lng"
         backup_dir = game_dir / "_KoreanPatchBackup"
         loc = get_registry_locale()
         self.log("----- 현재 상태 -----")
-        self.log(f"설치 폴더      : {game_dir}")
-        self.log(f"레지스트리Locale: {loc or '(없음)'}")
-        self.log(f"한글 LNG 설치됨 : {'예' if lng_target.is_file() else '아니오'}")
-        self.log(f"백업 폴더 존재  : {'예' if backup_dir.is_dir() else '아니오'}")
+        self.log(f"설치 폴더       : {game_dir}")
+        self.log(f"레지스트리Locale : {loc or '(없음)'}")
+        self.log(f"game.dat 백업   : {'있음' if (backup_dir / 'game.dat.bak').is_file() else '없음'}")
+        self.log(f"일본어 폰트 백업 : {'있음' if (backup_dir / 'fonts_japanese.erp.bak').is_file() else '없음'}")
+        self.log(f"EFIGS 폰트 백업  : {'있음' if (backup_dir / 'fonts_efigs_r_p.erp.bak').is_file() else '없음'}")
         self.log("--------------------")
 
     def do_install(self) -> None:
         game_dir = self.get_valid_dir()
         backup_dir = game_dir / "_KoreanPatchBackup"
-        font_erp = game_dir / "2025_asset_groups" / "ui_package" / "fonts_japanese.erp"
-        font_bak = backup_dir / "fonts_japanese.erp.bak"
+        ui_dir = game_dir / "2025_asset_groups" / "ui_package"
+        jp_erp = ui_dir / "fonts_japanese.erp"
+        jp_bak = backup_dir / "fonts_japanese.erp.bak"
+        ef_erp = ui_dir / "fonts_efigs_r_p.erp"
+        ef_bak = backup_dir / "fonts_efigs_r_p.erp.bak"
         locale_bak = backup_dir / "locale.txt"
-        lng_target = game_dir / "localisation" / "2025_release" / "language_jap.lng"
         trans_json = resource_path(r"data\translations_ko.json")
 
         if not trans_json.is_file():
             raise FileNotFoundError(f"번역 데이터를 찾을 수 없습니다: {trans_json}")
-        if not font_erp.is_file():
-            raise FileNotFoundError(f"원본 폰트 파일을 찾을 수 없습니다: {font_erp}")
+        if not jp_erp.is_file() or not ef_erp.is_file():
+            raise FileNotFoundError(f"원본 폰트 파일을 찾을 수 없습니다: {ui_dir}")
 
-        self.log("\n=== 한글패치 설치 시작 ===")
+        self.log("\n=== F1 25 한글패치 v1.1.0 설치 시작 ===")
         backup_dir.mkdir(parents=True, exist_ok=True)
-        if not font_bak.is_file():
-            shutil.copy2(font_erp, font_bak)
-            self.log("[1/5] 원본 fonts_japanese.erp 백업 완료")
-        else:
-            self.log("[1/5] 기존 fonts_japanese.erp 백업 유지")
-
+        for src, dst in ((jp_erp, jp_bak), (ef_erp, ef_bak)):
+            if not dst.is_file():
+                shutil.copy2(src, dst)
+                self.log(f"[백업] {src.name} 백업 완료")
         if not locale_bak.is_file():
             cur_loc = get_registry_locale() or "en_GB"
             locale_bak.write_text(cur_loc, encoding="utf-8")
-            self.log(f"[2/5] 기존 Locale({cur_loc}) 백업 완료")
-        else:
-            self.log(f"[2/5] 기존 Locale 백업 유지 ({locale_bak.read_text(encoding='utf-8').strip()})")
+            self.log(f"[백업] 기존 Locale({cur_loc}) 백업 완료")
 
-        with tempfile.TemporaryDirectory(prefix="f125_ko_") as tmp:
-            eng_lng = Path(tmp) / "language_eng.lng"
-            self.log("[3/5] game.dat에서 영어 언어 파일 추출 중 (읽기 전용)...")
-            extract_lng(game_dir, "localisation/2025_release/language_eng.lng", eng_lng)
-
-            self.log("[4/5] 100% 한글 번역본 language_jap.lng 빌드 및 해시 검증 중...")
-            raw_eng = eng_lng.read_bytes()
-            lng = LngFile.parse(raw_eng)
-            mapping = json.loads(trans_json.read_text(encoding="utf-8"))
-            new_entries = [(k, mapping.get(v, mapping.get(k, v))) for k, v in lng.entries]
-            rebuilt = LngFile(entries=new_entries, buckets=lng.buckets, seed=lng.seed, mult=lng.mult).build()
-            checked, errs = verify_all_lookups(rebuilt, dict(new_entries))
-            if errs:
-                raise RuntimeError(f"LNGT 해시 검증 실패: {errs[:3]}")
-            lng_target.parent.mkdir(parents=True, exist_ok=True)
-            lng_target.write_bytes(rebuilt)
-            self.log(f"      -> {checked:,}개 항목 검증 완료 ({len(rebuilt):,} bytes)")
-
-        self.log("[5/5] 한글 SDF 폰트 아틀라스(fonts_japanese.erp) 생성 중...")
-        ko_font = pick_korean_font(None)
-        stats = build_font_erp(font_bak, font_erp, ko_font, trans_json)
+        self.log("[1/4] game.dat 인플레이스 한글 패치 중 (무축약 100% jap + eng 백업 슬롯)...")
+        stats_dat = patch_game_dat(game_dir, trans_json, log=self.log)
         self.log(
-            f"      -> 폰트: {ko_font.name} | 한글 글리프 {stats['hangul_glyphs']:,}개 "
-            f"| 전체 {stats['total_pages']}페이지 ({stats['output_bytes']:,} bytes)"
+            f"      -> jap {stats_dat['jap_bytes']:,}/{stats_dat['jap_slot']:,} B | "
+            f"eng {stats_dat['eng_bytes']:,}/{stats_dat['eng_slot']:,} B"
         )
 
+        self.log("[2/4] fonts_japanese.erp 한글 내장 TTF + SDF 아틀라스 생성 중...")
+        s_jp = build_font_erp(jp_bak, jp_erp, pick_korean_font(None, bold=True), trans_json)
+        self.log(f"      -> 한글 {s_jp['hangul_glyphs']:,}글리프 / {s_jp['total_pages']}페이지")
+
+        self.log("[3/4] fonts_efigs_r_p.erp 한글 내장 TTF + SDF 아틀라스 생성 중...")
+        s_ef = build_efigs_erp(ef_bak, ef_erp, trans_json)
+        self.log(f"      -> Regular {s_ef['reg_glyphs']:,} / Bold {s_ef['bold_glyphs']:,}글리프")
+
         set_registry_locale("ja_JP")
-        self.log("[완료] 레지스트리 Locale -> ja_JP 전환 완료!")
-        self.log("=== F1 25 한글패치 설치가 완료되었습니다! ===\n")
+        self.log("[4/4] 레지스트리 Locale -> ja_JP 전환 완료!")
+        self.log("=== F1 25 한글패치 설치 완료! 게임을 실행하세요. ===\n")
         self.root.after(
             0,
             lambda: messagebox.showinfo(
                 "설치 완료",
-                "F1 25 한글패치 설치가 완료되었습니다!\n"
-                "이제 게임을 실행하시면 한국어로 플레이할 수 있습니다.\n\n"
+                "F1 25 한글패치 v1.1.0 설치가 완료되었습니다!\n"
+                "이제 게임을 실행하시면 선명한 한글로 플레이할 수 있습니다.\n\n"
                 "(온라인 멀티플레이 전에는 [원본 복구]를 권장합니다.)",
             ),
         )
@@ -356,18 +344,19 @@ class PatchApp:
     def do_restore(self) -> None:
         game_dir = self.get_valid_dir()
         backup_dir = game_dir / "_KoreanPatchBackup"
-        font_erp = game_dir / "2025_asset_groups" / "ui_package" / "fonts_japanese.erp"
-        font_bak = backup_dir / "fonts_japanese.erp.bak"
+        ui_dir = game_dir / "2025_asset_groups" / "ui_package"
         locale_bak = backup_dir / "locale.txt"
-        lng_target = game_dir / "localisation" / "2025_release" / "language_jap.lng"
 
         self.log("\n=== 원본 복구 시작 ===")
-        if font_bak.is_file():
-            shutil.copy2(font_bak, font_erp)
-            self.log(" - fonts_japanese.erp 복원 완료")
-        if lng_target.is_file():
-            lng_target.unlink()
-            self.log(" - language_jap.lng 제거 완료")
+        for bak_name, dst in (
+            ("game.dat.bak", game_dir / "game.dat"),
+            ("fonts_japanese.erp.bak", ui_dir / "fonts_japanese.erp"),
+            ("fonts_efigs_r_p.erp.bak", ui_dir / "fonts_efigs_r_p.erp"),
+        ):
+            bp = backup_dir / bak_name
+            if bp.is_file():
+                shutil.copy2(bp, dst)
+                self.log(f" - {dst.name} 복원 완료")
         orig_loc = locale_bak.read_text(encoding="utf-8").strip() if locale_bak.is_file() else "en_GB"
         set_registry_locale(orig_loc)
         self.log(f" - 레지스트리 Locale -> {orig_loc} 복원 완료")

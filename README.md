@@ -26,7 +26,7 @@ EA SPORTS™ **F1® 25** Xbox Game Pass(EA App 연동) PC 버전을 위한 **100
 
 ### 방법 1: 원클릭 설치기 `.exe` 다운로드 (추천 · Python 설치 불필요)
 1. 이 저장소 우측의 **[Releases](https://github.com/dohunkr/XboxF1KoreanPatch/releases/latest)** 페이지로 이동합니다.
-2. **`F1_25_한글패치_설치기.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리 설치 불필요)*
+2. **`F1_25_KoreanPatch_Installer.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리 설치 불필요)*
 
 ### 방법 2: 소스 코드 다운로드 / Git 클론 (개발자용)
 ```bash
@@ -46,7 +46,7 @@ cd XboxF1KoreanPatch
 
 ## 원클릭 설치기 실행법
 
-1. 다운로드한 **`F1_25_한글패치_설치기.exe`** 를 더블클릭합니다.
+1. 다운로드한 **`F1_25_KoreanPatch_Installer.exe`** 를 더블클릭합니다.
 2. 관리자 권한(UAC) 창이 뜨면 **`예`** 를 클릭합니다. *(레지스트리 `Locale`을 `ja_JP`로 전환하기 위해 필요합니다.)*
 3. 설치 폴더(예: `D:\EA Games\F1 25`)가 자동으로 감지됩니다. 다르게 표시되면 **`폴더 선택`** 버튼으로 직접 지정하세요.
 4. **`한글패치 원클릭 설치`** 버튼을 클릭하면 자동으로 다음 단계가 진행됩니다:
@@ -61,7 +61,7 @@ cd XboxF1KoreanPatch
 
 ## 원본 복구 (한글패치 제거)
 
-1. **`F1_25_한글패치_설치기.exe`** 를 실행합니다.
+1. **`F1_25_KoreanPatch_Installer.exe`** 를 실행합니다.
 2. **`원본 복구`** 버튼을 클릭하면 백업해둔 원본 `fonts_japanese.erp`와 레지스트리 `Locale`을 원래 값(`en_GB` 등)으로 복원하고, 생성된 `language_jap.lng`를 삭제합니다.
 
 현재 적용 상태를 보려면 **`상태 확인`** 버튼을 누르세요.

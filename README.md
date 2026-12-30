@@ -15,7 +15,7 @@ EA SPORTS™ **F1® 25** Xbox Game Pass(EA App 연동) PC 버전을 위한 **100
   - 기존 `HSHS`/`HSHT`/`SIDB` 해시 버킷을 원본 그대로 보존하여 크래시 방지
 - **내장 TTF(`ttf[2]`) 서브셋 교체 & SDF 아틀라스 전면 수정**:
   - `fonts_japanese.erp`와 `fonts_efigs_r_p.erp`의 내장 CJK fallback TTF(`ttf[2]`)를 **Pretendard**(설치된 경우 자동 우선 적용, `.otf` → TrueType `.ttf` 자동 변환) 또는 `malgun.ttf` / `malgunbd.ttf` 서브셋으로 교체하여 한글 `□`(네모 깨짐) 해결
-  - Bottom-up `v0, v1` UV 좌표 및 원본 SDF 피크(`0..174`) 규격에 맞춰 글자 잘림·오인식 현상 해결
+  - **2× 슈퍼샘플링 + 원본 SDF 곡선(`edge=128, slope=16/px`)** 적용으로 끊김·검은 구멍 없는 선명한 한글 렌더링
 - **자동 백업 및 원클릭 복구 강화**: `game.dat.bak`, `fonts_japanese.erp.bak`, `fonts_efigs_r_p.erp.bak`, 기존 레지스트리 `Locale`을 `<게임폴더>\_KoreanPatchBackup\`에 자동 백업하고 언제든 원본 복구 가능
 
 ---
@@ -35,7 +35,7 @@ EA SPORTS™ **F1® 25** Xbox Game Pass(EA App 연동) PC 버전을 위한 **100
 
 ### 방법 1: 원클릭 설치기 `.exe` 다운로드 (추천 · Python 설치 불필요)
 1. 이 저장소 우측의 **[Releases](https://github.com/dohunkr/XboxF1KoreanPatch/releases/latest)** 페이지로 이동합니다.
-2. 최신 릴리즈(**`v1.1.0`**)의 **`F1_25_KoreanPatch_Installer.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리 설치 불필요)*
+2. 최신 릴리즈(**`v1.1.1`**)의 **`F1_25_KoreanPatch_Installer.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리 설치 불필요)*
 
 ### 방법 2: 소스 코드 다운로드 / Git 클론 (개발자용)
 ```bash

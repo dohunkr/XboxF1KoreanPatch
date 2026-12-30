@@ -7,7 +7,7 @@ Exact verified format:
 - Keeps ttf[0]/ttf[1] (Formula 1 Display/TV Latin, numbers, icons) verbatim and replaces ttf[2]
   with a fontTools.subset Korean TTF (malgun.ttf / malgunbd.ttf) matched 1:1 by glyph_id.
 - Atlas pages are stored top-down while `v0, v1` are BOTTOM-UP: (H - (y+h))/H .. (H - y)/H.
-- SDF intensity is scaled to 0..174 to match stock anti-aliased edge thickness cleanly.
+- SDF intensity uses the exact native F1 25 curve: `clip(128.0 + signed_px * 16.0, 0, 255)` (edge=128, slope=16/px, 2x supersampled EDT).
 """
 from __future__ import annotations
 
@@ -43,10 +43,12 @@ INFO_FMTA_PACKED = 0x121
 
 CELL_FONT_SIZE = 44
 PAD = 5
-SDF_SPREAD = 4.0
-CELL_STEP_Y = 58
+SDF_SPREAD = 8.0
+SDF_EDGE = 128.0
+SDF_SLOPE = 16.0
+SDF_SS = 2
+CELL_STEP_Y = 60
 CELL_MARGIN_X = 2
-SDF_PEAK = 174.0
 
 
 def ks_x_1001_hangul() -> List[str]:
@@ -103,6 +105,7 @@ def _chamfer_dt(binary: np.ndarray, h: int, w: int) -> np.ndarray:
 
 
 def compute_sdf_8bit(mask: np.ndarray, spread: float = SDF_SPREAD) -> np.ndarray:
+    """Legacy 1x SDF matching F1 25 native curve: edge=128, slope=16/px, spread=8px."""
     try:
         from scipy.ndimage import distance_transform_edt
 
@@ -112,8 +115,24 @@ def compute_sdf_8bit(mask: np.ndarray, spread: float = SDF_SPREAD) -> np.ndarray
         h, w = mask.shape
         inside = mask > 127
         signed = _chamfer_dt(inside, h, w) - _chamfer_dt(~inside, h, w)
-    norm = np.clip(0.5 + signed / (2.0 * spread), 0.0, 1.0)
-    return np.clip(norm * SDF_PEAK, 0.0, SDF_PEAK).astype(np.uint8)
+    return np.clip(SDF_EDGE + signed * SDF_SLOPE, 0.0, 255.0).astype(np.uint8)
+
+
+def render_glyph_sdf(pil_font_ss: ImageFont.FreeTypeFont, ch: str, tw: int, th: int, bx0: int, by0: int) -> np.ndarray:
+    """Render glyph at SDF_SS supersampling and compute exact F1 25 SDF (edge=128, slope=16/px)."""
+    ss = SDF_SS
+    sw, sh = tw * ss, th * ss
+    canvas = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(canvas).text((PAD * ss - bx0, PAD * ss - by0), ch, fill=255, font=pil_font_ss)
+    mask = np.asarray(canvas, dtype=np.uint8) > 127
+    try:
+        from scipy.ndimage import distance_transform_edt
+
+        signed_ss = (distance_transform_edt(mask) - distance_transform_edt(~mask)) / float(ss)
+    except ImportError:
+        signed_ss = (_chamfer_dt(mask, sh, sw) - _chamfer_dt(~mask, sh, sw)) / float(ss)
+    signed = signed_ss.reshape(th, ss, tw, ss).mean(axis=(1, 3))
+    return np.clip(SDF_EDGE + signed * SDF_SLOPE, 0.0, 255.0).astype(np.uint8)
 
 
 def pick_korean_font(explicit: str | None = None, bold: bool = True) -> Path:
@@ -285,6 +304,7 @@ def _rebuild_single_uifont(
         cx, cy = CELL_MARGIN_X, 4
 
     pil_font = ImageFont.truetype(str(ko_ttf_path), CELL_FONT_SIZE)
+    pil_font_ss = ImageFont.truetype(str(ko_ttf_path), CELL_FONT_SIZE * SDF_SS)
     scale_div, em_div = 70.0, 64.0
     for cp in valid_cps:
         ch = chr(cp)
@@ -300,9 +320,9 @@ def _rebuild_single_uifont(
             cx, cy = CELL_MARGIN_X, cy + CELL_STEP_Y
         if cy + th + 4 > PAGE_H:
             flush()
-        canvas = Image.new("L", (tw, th), 0)
-        ImageDraw.Draw(canvas).text((PAD - bx0, PAD - by0), ch, fill=255, font=pil_font)
-        page_buf[cy : cy + th, cx : cx + tw] = compute_sdf_8bit(np.asarray(canvas, dtype=np.uint8), SDF_SPREAD)
+        bbox_ss = pil_font_ss.getbbox(ch)
+        ss_bx0, ss_by0 = (bbox_ss[0], bbox_ss[1]) if bbox_ss else (bx0 * SDF_SS, by0 * SDF_SS)
+        page_buf[cy : cy + th, cx : cx + tw] = render_glyph_sdf(pil_font_ss, ch, tw, th, ss_bx0, ss_by0)
         adv = float(pil_font.getlength(ch))
         bx, by = max(0.0, float(bx0)), max(0.0, float(CELL_FONT_SIZE - by0))
         u0, u1 = cx / PAGE_W, (cx + tw) / PAGE_W

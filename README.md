@@ -37,7 +37,7 @@ EA SPORTS™ **F1® 25** Xbox Game Pass(EA App 연동) PC 버전을 위한 **100
 
 ### 방법 1: 원클릭 설치기 `.exe` 다운로드 (추천 · Python 설치 불필요)
 1. 이 저장소 우측의 **[Releases](https://github.com/dohunkr/XboxF1KoreanPatch/releases/latest)** 페이지로 이동합니다.
-2. 최신 릴리즈(**`v1.2.0`**)의 **`F1_25_KoreanPatch_Installer.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리/폰트 설치 불필요)*
+2. 최신 릴리즈(**`v1.2.1`**)의 **`F1_25_KoreanPatch_Installer.exe`** 를 다운로드합니다. *(PyInstaller 단일 실행 파일 — Python/라이브러리/폰트 설치 불필요)*
 
 ### 방법 2: 소스 코드 다운로드 / Git 클론 (개발자용)
 ```bash

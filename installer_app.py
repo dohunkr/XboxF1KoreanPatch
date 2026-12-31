@@ -12,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 import winreg
 
-APP_VERSION = "v1.2.0"
+APP_VERSION = "v1.2.1"
 
 
 def resource_path(rel: str) -> Path:

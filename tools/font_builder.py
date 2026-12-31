@@ -16,6 +16,7 @@ import io
 import json
 import os
 import struct
+import sys
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
@@ -135,6 +136,15 @@ def render_glyph_sdf(pil_font_ss: ImageFont.FreeTypeFont, ch: str, tw: int, th: 
     return np.clip(SDF_EDGE + signed * SDF_SLOPE, 0.0, 255.0).astype(np.uint8)
 
 
+def _bundled_font_dirs() -> List[Path]:
+    dirs: List[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        dirs.append(Path(meipass) / "assets" / "fonts")
+    dirs.append(Path(__file__).resolve().parent.parent / "assets" / "fonts")
+    return dirs
+
+
 def pick_korean_font(explicit: str | None = None, bold: bool = True) -> Path:
     if explicit:
         p = Path(explicit)
@@ -162,7 +172,7 @@ def pick_korean_font(explicit: str | None = None, bold: bool = True) -> Path:
             "Pretendard-ExtraBold.otf",
         ]
     )
-    for base in (user_fonts, win_fonts):
+    for base in (*_bundled_font_dirs(), user_fonts, win_fonts):
         for name in pretendard_names:
             p = base / name
             if p.is_file():

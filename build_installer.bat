@@ -4,6 +4,7 @@ echo [PyInstaller] Building F1_25_KoreanPatch_Installer.exe...
 python -m PyInstaller --noconfirm --clean --onefile --windowed --uac-admin ^
   --name "F1_25_KoreanPatch_Installer" ^
   --add-data "data\translations_ko.json;data" ^
+  --add-data "assets\fonts\Pretendard-ExtraBold.otf;assets\fonts" ^
   --add-data "tools\extract_lng.py;tools" ^
   --add-data "tools\lng_tool.py;tools" ^
   --add-data "tools\font_builder.py;tools" ^
